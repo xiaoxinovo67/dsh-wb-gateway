@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "main": "index.js",
-  "description": "DSH 内置 WorkBuddy 网关：OAuth 登录 / 网页版 token 导入 / OpenAI 兼容反代 / 实时 token 统计，随 DSH 宿主启动。",
+  "description": "dsh-go 手机 App 原生 WorkBuddy 网关：随 DSH 启动自动运行，支持网页 OAuth 登录 / token 导入 / OpenAI 兼容反代 / 实时 token 统计，并在 dsh-go 里提供状态条与原生面板。",
   "dsh": {
     "bundle": {
       "patch": "./cordis.patch.yml"
@@ -12,5 +12,46 @@
   },
   "engines": {
     "dsh": ">=0.2.1-rc.1"
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "dsh-go",
+    "workbuddy",
+    "codebuddy",
+    "openai-compatible",
+    "gateway",
+    "oauth"
+  ],
+  "dshGo": {
+    "v": 1,
+    "title": {
+      "zh": "WorkBuddy 网关",
+      "en": "WorkBuddy Gateway"
+    },
+    "icon": "cloud",
+    "contributes": {
+      "composer.strip": [
+        {
+          "id": "wb-gateway-strip",
+          "icon": "cloud",
+          "panel": "status"
+        }
+      ],
+      "panels": [
+        {
+          "id": "status",
+          "title": {
+            "zh": "WorkBuddy 网关",
+            "en": "WorkBuddy Gateway"
+          },
+          "icon": "cloud",
+          "placement": [
+            "session.tab",
+            "features"
+          ]
+        }
+      ]
+    }
   }
 }

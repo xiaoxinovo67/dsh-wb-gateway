@@ -1,4 +1,5 @@
 import { createGateway } from './lib/gateway.js'
+import { mountDshGo } from './lib/dshgo.js'
 
 export const name = 'wb-gateway'
 
@@ -25,6 +26,13 @@ export function apply(ctx, config = {}) {
       gateway.stop().catch(() => {})
     }
   })
+
+  // dsh-go 手机 App 原生面板 / 状态条（没有 dshGo 桥接的宿主自动跳过）
+  try {
+    ctx.inject(['dshGo'], (scoped) => mountDshGo(scoped, gateway))
+  } catch (error) {
+    logger?.warn?.(`wb-gateway: dshGo mount skipped: ${error?.message ?? error}`)
+  }
 
   logger?.info?.(
     `wb-gateway: plugin loaded, gateway on http://${gateway.host}:${gateway.port} (auto-start with DSH)`,

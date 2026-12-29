@@ -26,6 +26,17 @@
   `/panel/api/usage`，同时写入 `~/.dsh/wb-gateway/stats.json`。
 - **内置面板**：`http://127.0.0.1:7864/panel`，手机浏览器可用。
 
+## dsh-go 手机 App 支持
+
+这是给 **dsh-go 手机 App** 做的插件，装上后原生界面直接出现两处：
+
+- **输入框上方状态条**：`WB 5/5 号 · 1.70M token`，按 `/healthz` 同源数据每 5 秒刷新；点一下打开「WorkBuddy 网关」面板。
+- **原生面板「WorkBuddy 网关」**：在对话详情页的「插件」页签或「全部功能」里，显示可用账号、请求数、token 总量、账号明细表和两个按钮（刷新、复制网页面板地址）。
+
+`package.json` 里已声明 `dshGo` 清单（`contributes.panels` 与 `contributes.composer.strip`），面板代码在 `lib/dshgo.js`，通过 `ctx.inject(['dshGo'])` 挂载；没有 dsh-go 桥接的宿主（远程主机、桌面端）自动跳过，不影响网关本体。
+
+面板入口：**对话详情页 → 插件页签 → WorkBuddy 网关**，或 **全部功能 → WorkBuddy 网关**。网页面板仍在 `http://127.0.0.1:7864/panel`。
+
 ## 目录
 
 ```text
