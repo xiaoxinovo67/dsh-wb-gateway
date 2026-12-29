@@ -59,6 +59,14 @@ const base = `http://127.0.0.1:${gateway.port}`
   assert.equal(j.total, 0)
 }
 
+// 1b. panel API requires bearer too
+{
+  const r = await fetch(`${base}/panel/api/accounts`)
+  assert.equal(r.status, 401)
+  const ok = await fetch(`${base}/panel/api/accounts`, { headers: { Authorization: 'Bearer sk-test-key' } })
+  assert.equal(ok.status, 200)
+}
+
 // 2. auth required on /v1/models
 {
   const r = await fetch(`${base}/v1/models`)
@@ -75,7 +83,7 @@ const base = `http://127.0.0.1:${gateway.port}`
 {
   const r = await fetch(`${base}/panel/api/import`, {
     method: 'POST',
-    headers: { 'content-type': 'application/json' },
+    headers: { 'content-type': 'application/json', Authorization: 'Bearer sk-test-key' },
     body: JSON.stringify({
       payload: {
         accessToken: 'fake-access-token',
@@ -137,7 +145,7 @@ const base = `http://127.0.0.1:${gateway.port}`
 
 // 6. usage accounting
 {
-  const r = await fetch(`${base}/panel/api/usage`)
+  const r = await fetch(`${base}/panel/api/usage`, { headers: { Authorization: 'Bearer sk-test-key' } })
   const j = await r.json()
   assert.equal(j.totals.requests, 2)
   assert.equal(j.totals.successes, 2)

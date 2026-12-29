@@ -3,6 +3,11 @@
 //   node test/live.mjs [model]
 import { createGateway } from '../lib/gateway.js'
 
+if (process.env.WB_GATEWAY_LIVE !== '1') {
+  console.error('live test disabled; run with WB_GATEWAY_LIVE=1 node test/live.mjs <model>')
+  process.exit(0)
+}
+
 const model = process.argv[2] ?? 'cn:hy4flash-free'
 const gateway = createGateway({})
 await gateway.start()

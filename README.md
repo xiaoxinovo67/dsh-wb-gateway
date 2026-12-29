@@ -123,3 +123,17 @@ node test/live.mjs cn:hy4flash-free   # 真实账号冒烟（需要账号池非�
 ## 许可
 
 MIT
+
+## 更新日志
+
+### v1.0.1
+
+- 修复 dsh-go 状态条 id 与清单不一致（`wb-gateway-strip`），状态条现在能正常显示。
+- 客户端断开时向上游传递 `AbortSignal`，取消请求不再继续消耗 token。
+- 同一账号并发刷新 token 只执行一次，避免 refreshToken 被二次轮换作废。
+- 用量统计统一在请求出口记录，失败请求不再重复计数或漏记。
+- SSE 结尾粘包时解析全部 `data:` 行，不再只读第一条。
+- 面板 API（`/panel/api/*`）加 Bearer 鉴权，面板页面新增「设置 API Key」按钮。
+- 清理未使用的导入与多余转发模块 `lib/upstream-oauth.js`。
+- `test/live.mjs` 增加 `WB_GATEWAY_LIVE=1` 开关，避免误跑真实账号。
+- dsh-go 面板「打开网页面板」动作改为复制地址并提示。
