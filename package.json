@@ -1,0 +1,16 @@
+{
+  "name": "dsh-wb-gateway",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "main": "index.js",
+  "description": "DSH 内置 WorkBuddy 网关：OAuth 登录 / 网页版 token 导入 / OpenAI 兼容反代 / 实时 token 统计，随 DSH 宿主启动。",
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    }
+  },
+  "engines": {
+    "dsh": ">=0.2.1-rc.1"
+  }
+}

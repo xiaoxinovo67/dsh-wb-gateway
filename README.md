@@ -1,0 +1,114 @@
+# dsh-wb-gateway
+
+在 DeepSeek Harness（DSH）宿主进程内运行的 WorkBuddy 网关插件：随 DSH 启动自动拉起
+本地 OpenAI 兼容服务，支持 WorkBuddy 国内版 / 国际版网页 OAuth 登录、token 导入、
+多账号轮换、token 实时统计，以及 DSH 内直接使用 WorkBuddy 模型。
+
+## 功能
+
+- **随 DSH 自动启动**：Cordis Host 插件，`ctx.effect` 注册，DSH 启动即监听
+  `127.0.0.1:7864`，停止时自动释放端口。
+- **WorkBuddy 网页登录**：`POST /panel/api/login/start` 申请授权链接（国内版
+  `www.workbuddy.cn` / 国际版 `www.workbuddy.ai`），浏览器完成授权后
+  `GET /panel/api/login/poll?state=` 自动收号。
+- **token / JSON 导入**：支持单个账号对象、账号数组、旧网关导出格式
+  `{account, auth}`、`access_token=...` Cookie 或裸 accessToken。
+- **OpenAI 兼容接口**：`GET /v1/models`、`POST /v1/chat/completions`，支持 SSE
+  流式与非流式，`stream:false` 由网关聚合为完整 `chat.completion`。
+- **区域前缀**：模型 ID 用 `cn:` / `global:` 前缀选择国内版或国际版账号池；
+  上游收到的是去掉前缀的裸模型名。
+- **账号治理**：429 冷却并换号、401 自动 refresh token、11140 风控冷却、
+  多账号轮询。
+- **提示词清洗**：自动改写 WorkBuddy 网关识别的 DSH 指纹句（`powered by DeepSeek
+  Harness`、`DeepSeek Harness Web GUI`、`Relative paths resolve from the
+  workspace root` 等），`developer` 角色转 `system`，国际版自动补首条 system。
+- **token 实时账本**：每个请求解析上游 `usage`，按账号、按模型累计到
+  `/panel/api/usage`，同时写入 `~/.dsh/wb-gateway/stats.json`。
+- **内置面板**：`http://127.0.0.1:7864/panel`，手机浏览器可用。
+
+## 目录
+
+```text
+index.js              Cordis 插件入口
+lib/gateway.js        HTTP 网关、/v1 反代、SSE 聚合、面板 API
+lib/oauth.js          WorkBuddy 网页 OAuth（auth/state → auth/token → login/account）
+lib/upstream.js       WorkBuddy 上游协议：请求头、请求体规范化、刷新 token
+lib/store.js          账号池、配置、用量账本
+lib/panel.js          内嵌 Web 面板
+scripts/migrate-7863.mjs  从旧 workbuddy2api 网关 7863 导入账号
+test/gateway.test.mjs     离线单元测试（mock 上游）
+test/live.mjs             真实账号冒烟测试（手动运行）
+```
+
+## 安装到 DSH profile
+
+```bash
+# 1. 把本目录放到任意位置，例如 /root/workspace/dsh-wb-gateway
+# 2. 软链到 web profile
+ln -sfn /path/to/dsh-wb-gateway /root/.dsh/profiles/web/node_modules/dsh-wb-gateway
+
+# 3. 在 ~/.dsh/profiles/web/package.json 的 dsh.profile.bundles 里加：
+#    "dsh-wb-gateway"
+#    在 dependencies 里加：
+#    "dsh-wb-gateway": "link:/path/to/dsh-wb-gateway"
+
+# 4. 重启 DSH 宿主
+```
+
+安装后 `plugin_manager list_plugins` 中应出现
+`include:llm-wb-gateway`，`enabled: true, fiberPhase: active`。
+
+## 配置
+
+`cordis.patch.yml`：
+
+```yaml
+- insert:
+    - id: llm-wb-gateway
+      name: dsh-wb-gateway
+      config:
+        port: 7864
+        host: 127.0.0.1
+        apiKeyEnv: CUSTOM_127_0_0_1_API_KEY
+```
+
+运行期配置与数据都在 `~/.dsh/wb-gateway/`：
+
+| 文件 | 内容 |
+|---|---|
+| `config.json` | port / host / apiKey（首次启动从 `apiKeyEnv` 或 `~/.dsh/.credentials.yaml` 的 `CUSTOM_127_0_0_1_API_KEY` 取） |
+| `accounts.json` | 账号池（accessToken / refreshToken / 区域 / 用量），权限 0600 |
+| `stats.json` | 按模型、按账号累计的请求与 token 统计 |
+
+## 在 DSH 里使用
+
+在 `cordis.patch.yml` 的 `llm-pi-ai` 自定义渠道里把 `baseURL` 指向
+`http://127.0.0.1:7864/v1`，`apiKeyEnv` 与网关 `apiKey` 一致，模型 ID 填
+`cn:hy4std`、`cn:hy4flash-free`、`global:hy4flash-free` 等。
+
+## 面板与接口
+
+| 路径 | 方法 | 用途 |
+|---|---|---|
+| `/healthz` | GET | 池健康与区域可服务状态 |
+| `/panel` | GET | 手机可用管理面板 |
+| `/panel/api/accounts` | GET | 账号列表与状态 |
+| `/panel/api/usage` | GET | token 用量汇总 |
+| `/panel/api/login/start` | POST | `{"realm":"cn"｜"global"}` → `{url,state}` |
+| `/panel/api/login/poll?state=` | GET | 轮询授权结果 |
+| `/panel/api/import` | POST | 导入 token / JSON / Cookie |
+| `/panel/api/accounts/refresh` | POST | 刷新 token（可带 `uid`） |
+| `/panel/api/accounts/remove` | POST | 移除账号 |
+| `/v1/models` | GET | 28 个 `cn:` / `global:` 模型 |
+| `/v1/chat/completions` | POST | OpenAI 兼容对话，Bearer 鉴权 |
+
+## 测试
+
+```bash
+node test/gateway.test.mjs   # 离线：鉴权、导入、SSE 聚合、用量统计
+node test/live.mjs cn:hy4flash-free   # 真实账号冒烟（需要账号池非空）
+```
+
+## 许可
+
+MIT

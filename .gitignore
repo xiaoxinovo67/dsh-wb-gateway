@@ -1,0 +1,7 @@
+node_modules/
+*.log
+.DS_Store
+accounts.json
+stats.json
+config.json
+*.bak*
