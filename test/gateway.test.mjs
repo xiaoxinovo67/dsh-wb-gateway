@@ -167,6 +167,59 @@ const base = `http://127.0.0.1:${gateway.port}`
   assert.match(j.error.message, /panel/)
 }
 
+// 8. host header guard: non-loopback Host rejected
+{
+  const http = await import('node:http')
+  const status = await new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port: gateway.port, path: '/healthz', method: 'GET', headers: { Host: 'evil.example.com' } }, (res) => {
+      res.resume()
+      resolve(res.statusCode)
+    })
+    req.on('error', reject)
+    req.end()
+  })
+  assert.equal(status, 403)
+}
+
+// 9. sticky account: same conversation key stays on same account across requests
+{
+  // import a second global account
+  const imp = await fetch(`${base}/panel/api/import`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', Authorization: 'Bearer sk-test-key' },
+    body: JSON.stringify({ payload: { accessToken: 'second-token', refreshToken: 'r2', uid: 'user-2', nickname: 'tester2', domain: 'www.workbuddy.ai', realm: 'global' } }),
+  })
+  assert.equal(imp.status, 200)
+  const before = calls.filter((c) => c.url.endsWith('/v2/chat/completions')).length
+  const send = () =>
+    fetch(`${base}/v1/chat/completions`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer sk-test-key', 'content-type': 'application/json', 'x-conversation-id': 'sticky-conv-1' },
+      body: JSON.stringify({ model: 'global:hy4std', stream: false, messages: [{ role: 'system', content: 's' }, { role: 'user', content: 'hi' }] }),
+    }).then((r) => r.text())
+  await send()
+  await send()
+  await send()
+  const newCalls = calls.filter((c) => c.url.endsWith('/v2/chat/completions')).slice(before)
+  const auths = newCalls.map((c) => c.headers.Authorization)
+  assert.equal(new Set(auths).size, 1, 'same conversation must stick to one account: ' + JSON.stringify(auths))
+}
+
+// 10. different conversation keys can rotate accounts
+{
+  const before = calls.filter((c) => c.url.endsWith('/v2/chat/completions')).length
+  for (let i = 0; i < 4; i += 1) {
+    await fetch(`${base}/v1/chat/completions`, {
+      method: 'POST',
+      headers: { Authorization: 'Bearer sk-test-key', 'content-type': 'application/json', 'x-conversation-id': 'conv-rotate-' + i },
+      body: JSON.stringify({ model: 'global:hy4std', stream: false, messages: [{ role: 'system', content: 's' }, { role: 'user', content: 'hi' }] }),
+    }).then((r) => r.text())
+  }
+  const newCalls = calls.filter((c) => c.url.endsWith('/v2/chat/completions')).slice(before)
+  const auths = new Set(newCalls.map((c) => c.headers.Authorization))
+  assert.equal(auths.size, 2, 'different conversations should be able to use both accounts: ' + JSON.stringify([...auths]))
+}
+
 gateway.store.flush()
 await gateway.stop()
 fs.rmSync(tmp, { recursive: true, force: true })

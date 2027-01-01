@@ -166,3 +166,13 @@ MIT
 - 清理未使用的导入与多余转发模块 `lib/upstream-oauth.js`。
 - `test/live.mjs` 增加 `WB_GATEWAY_LIVE=1` 开关，避免误跑真实账号。
 - dsh-go 面板「打开网页面板」动作改为复制地址并提示。
+
+### v1.0.2
+
+- 会话粘性：同一会话固定同一账号（30 分钟 TTL，最多 500 条），保住上游 prompt 缓存，减少换号带来的延迟。
+- 刷新失败退避：同一账号 60 秒内不重复打 refresh 接口。
+- 写盘合并：账号用量与统计一起每 500ms 落一次，去掉每请求两次同步写文件。
+- DNS rebinding 防护：只接受 loopback Host；带 Origin 的写请求必须来自本机页面。
+- CORS 从 `*` 收紧到 `http://127.0.0.1`。
+- 11128 拦截错误附带中文提示；`/healthz` 的 healthy 排除冷却中的账号。
+- 新增 `test/upstream.test.mjs`（请求体规范化与指纹清洗回归）；`test/gateway.test.mjs` 增加 Host 校验与粘性会话断言。
