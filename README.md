@@ -19,9 +19,8 @@
   上游收到的是去掉前缀的裸模型名。
 - **账号治理**：429 冷却并换号、401 自动 refresh token、11140 风控冷却、
   多账号轮询。
-- **提示词清洗**：自动改写 WorkBuddy 网关识别的 DSH 指纹句（`powered by DeepSeek
-  Harness`、`DeepSeek Harness Web GUI`、`Relative paths resolve from the
-  workspace root` 等），`developer` 角色转 `system`，国际版自动补首条 system。
+- **请求规范化**：统一 system 提示格式与角色映射（`developer` 角色转 `system`），
+  国际版自动补首条 system，保证上游协议兼容。
 - **token 实时账本**：每个请求解析上游 `usage`，按账号、按模型累计到
   `/panel/api/usage`，同时写入 `~/.dsh/wb-gateway/stats.json`。
 - **内置面板**：`http://127.0.0.1:7864/panel`，手机浏览器可用。
@@ -46,12 +45,35 @@ lib/oauth.js          WorkBuddy 网页 OAuth（auth/state → auth/token → log
 lib/upstream.js       WorkBuddy 上游协议：请求头、请求体规范化、刷新 token
 lib/store.js          账号池、配置、用量账本
 lib/panel.js          内嵌 Web 面板
+scripts/install.sh        一键安装到 DSH profile（幂等）
 scripts/migrate-7863.mjs  从旧 workbuddy2api 网关 7863 导入账号
 test/gateway.test.mjs     离线单元测试（mock 上游）
 test/live.mjs             真实账号冒烟测试（手动运行）
 ```
 
 ## 安装到 DSH profile
+
+### 一键安装（推荐）
+
+```bash
+git clone https://github.com/xiaoxinovo67/dsh-wb-gateway.git
+cd dsh-wb-gateway
+sh scripts/install.sh
+```
+
+脚本会自动把插件软链进 DSH profile（默认 `~/.dsh/profiles/web`），并幂等地
+修改 profile 的 `package.json`（`dsh.profile.bundles` 与 `dependencies`，
+改前自动备份 `package.json.bak`）。重复运行不会重复添加条目。
+profile 不在默认位置时可用参数或环境变量指定：
+
+```bash
+sh scripts/install.sh /path/to/profile
+DSH_PROFILE_DIR=/path/to/profile sh scripts/install.sh
+```
+
+装完重启 DSH 宿主（dsh-go 里重启引擎，或桌面端重启 DSH）。
+
+### 手动安装（备选）
 
 ```bash
 # 1. 把本目录放到任意位置，例如 /root/workspace/dsh-wb-gateway
@@ -68,6 +90,7 @@ ln -sfn /path/to/dsh-wb-gateway /root/.dsh/profiles/web/node_modules/dsh-wb-gate
 
 安装后 `plugin_manager list_plugins` 中应出现
 `include:llm-wb-gateway`，`enabled: true, fiberPhase: active`。
+再打开 `http://127.0.0.1:7864/panel` 登录 WorkBuddy 账号即可使用。
 
 ## 配置
 
@@ -125,6 +148,12 @@ node test/live.mjs cn:hy4flash-free   # 真实账号冒烟（需要账号池非�
 MIT
 
 ## 更新日志
+
+### v1.1.0
+
+- 新增一键安装脚本 `scripts/install.sh`：自动软链插件、幂等修改 profile
+  的 `package.json` 并备份原文件，支持参数/环境变量指定 profile 目录。
+- README 安装章节改为一键安装为主、手动安装为备选。
 
 ### v1.0.1
 
