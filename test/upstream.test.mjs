@@ -60,4 +60,26 @@ import { prepareChatBody, sanitizeText } from '../lib/upstream.js'
   assert.equal(sanitizeText(s), s)
 }
 
+// fetchModelCatalog: parses CN catalog, filters disabled and zero-size models
+{
+  const { fetchModelCatalog } = await import('../lib/upstream.js')
+  const mock = async (url) => {
+    assert.ok(String(url).includes('/v2/enterprises/personal/models'))
+    return new Response(JSON.stringify({
+      code: 0,
+      data: { models: [
+        { id: 'hy4std', name: 'Hy4', maxInputTokens: 960000, maxOutputTokens: 64000, supportsImages: true, credits: 'x0.29' },
+        { id: 'bad', maxInputTokens: 0, maxOutputTokens: 0 },
+        { id: 'off', disabled: true, maxInputTokens: 100, maxOutputTokens: 100 },
+        { id: 'hy4std', maxInputTokens: 1, maxOutputTokens: 1 },
+      ] },
+    }), { status: 200, headers: { 'content-type': 'application/json' } })
+  }
+  const list = await fetchModelCatalog({ accessToken: 't', domain: 'www.workbuddy.cn', uid: 'u' }, mock)
+  assert.equal(list.length, 1)
+  assert.equal(list[0].id, 'hy4std')
+  assert.equal(list[0].contextWindow, 960000)
+  assert.deepEqual(list[0].inputModalities, ['text', 'image'])
+}
+
 console.log('upstream.test: OK')

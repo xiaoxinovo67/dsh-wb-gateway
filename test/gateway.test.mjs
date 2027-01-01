@@ -220,6 +220,19 @@ const base = `http://127.0.0.1:${gateway.port}`
   assert.equal(auths.size, 2, 'different conversations should be able to use both accounts: ' + JSON.stringify([...auths]))
 }
 
+// 11. oversized body returns 413 JSON
+{
+  const big = 'x'.repeat(33 * 1024 * 1024)
+  const r = await fetch(`${base}/v1/chat/completions`, {
+    method: 'POST',
+    headers: { Authorization: 'Bearer sk-test-key', 'content-type': 'application/json' },
+    body: JSON.stringify({ model: 'global:hy4std', stream: false, messages: [{ role: 'user', content: big }] }),
+  })
+  assert.equal(r.status, 413)
+  const j = await r.json()
+  assert.match(j.error.message, /too large/)
+}
+
 gateway.store.flush()
 await gateway.stop()
 fs.rmSync(tmp, { recursive: true, force: true })

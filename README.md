@@ -149,6 +149,15 @@ MIT
 
 ## 更新日志
 
+### v1.1.2
+
+- 动态模型目录：启动后从 WorkBuddy 上游拉取真实模型列表（CN `/v2/enterprises/personal/models`、global `/v3/config`），每 30 分钟刷新，结果落盘到 `config.json` 的 `modelCatalog`，重启后立即恢复；实测模型数从 28 变为 81（CN 39 + global 42）。
+- 并发上限：`/v1/chat/completions` 同时最多 8 个在途请求，超过返回 429 `busy`。
+- 上游请求超时：`chatStream` 加 600 秒超时（`AbortSignal.any` 与客户端断开信号合并）。
+- 大请求体返回 413（之前会落到 400）。
+- 面板摘要显示当前模型数。
+- 测试：新增模型目录解析测试与 413 测试。
+
 ### v1.1.1
 
 - 会话粘性：同一会话固定同一账号（30 分钟 TTL，最多 500 条），保住上游 prompt 缓存。
