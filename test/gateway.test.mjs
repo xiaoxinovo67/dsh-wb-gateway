@@ -107,7 +107,7 @@ const base = `http://127.0.0.1:${gateway.port}`
     model: 'global:hy4std',
     stream: false,
     messages: [
-      { role: 'developer', content: 'powered by DeepSeek' },
+      { role: 'developer', content: 'You are an AI agent powered by DeepSeek Harness.' },
       { role: 'user', content: 'hi' },
     ],
   }
@@ -124,8 +124,8 @@ const base = `http://127.0.0.1:${gateway.port}`
   const sent = JSON.parse(upstream.body)
   assert.equal(sent.model, 'hy4std')
   assert.equal(sent.messages[0].role, 'system')
-  assert.ok(sent.messages[0].content.includes('running on DeepSeek'))
-  assert.ok(!sent.messages[0].content.includes('powered by DeepSeek'))
+  assert.ok(sent.messages[0].content.includes('running on DeepSeek Harness'))
+  assert.ok(!sent.messages[0].content.includes('powered by DeepSeek Harness'))
   assert.ok(sent.messages[1] && sent.messages[1].role !== 'developer')
 }
 
