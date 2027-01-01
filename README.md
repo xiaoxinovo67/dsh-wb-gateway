@@ -149,6 +149,11 @@ MIT
 
 ## 更新日志
 
+### v1.1.3
+
+- 6004 改为模型级冷却：`(账号, 模型)` 单独冷却到上游 `resetAt`，不再把整个账号标成 cooling，同账号其他模型不受影响。
+- `classify()` 把 `"code":6004` 识别为 `model_limit`；`pickAccount` 支持排除对该模型冷却中的账号；`Store` 新增 `markModelCooldown/isModelCooling/clearModelCooldown`。
+
 ### v1.1.2
 
 - 动态模型目录：启动后从 WorkBuddy 上游拉取真实模型列表（CN `/v2/enterprises/personal/models`、global `/v3/config`），每 30 分钟刷新，结果落盘到 `config.json` 的 `modelCatalog`，重启后立即恢复；实测模型数从 28 变为 81（CN 39 + global 42）。
